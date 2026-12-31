@@ -1,6 +1,6 @@
 /* sw.js — aplikasi terbuka dari simpanan perangkat (tanpa menunggu jaringan), lalu berkas diperiksa di latar.
    Data dari Apps Script tidak pernah disimpan di sini. */
-var VERSI = 'mochi-1.0.0';
+var VERSI = 'mochi-1.1.0';
 var ASET = ['./', 'css/style.css', 'js/config.js', 'js/ikon.js', 'js/logika.js', 'js/data.js', 'js/ekspor.js', 'js/halaman.js', 'js/app.js', 'manifest.json', 'ikon/ikon-192.png'];
 self.addEventListener('install', function (e) { self.skipWaiting(); e.waitUntil(caches.open(VERSI).then(function (c) { return c.addAll(ASET.map(function (u) { return new Request(u, { cache: 'reload' }); })); })); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return n.indexOf('mochi-') === 0 && n !== VERSI; }).map(function (n) { return caches.delete(n); })); }).then(function () { return self.clients.claim(); })); });
