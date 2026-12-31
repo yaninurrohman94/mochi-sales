@@ -18,7 +18,9 @@ var W = {
 };
 function ribu(n) { return String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
 function rp(n) { return 'Rp\u00a0' + ribu(n); }
+function rpb(n) { return (n < 0 ? '−' : '') + rp(Math.abs(n)); }                 // boleh minus
 function singkat(n) {
+  if (n < 0) return '−' + singkat(-n);
   if (n >= 1e9) return (n / 1e9).toFixed(1).replace('.', ',').replace(',0', '') + 'M';
   if (n >= 1e6) return (n / 1e6).toFixed(n < 1e7 ? 2 : 1).replace(/\.?0+$/, '').replace('.', ',') + 'jt';
   return n >= 1000 ? Math.round(n / 1000) + 'rb' : String(n);
@@ -26,16 +28,15 @@ function singkat(n) {
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
 /* Agregat per hari dihitung sekali setiap data berubah, lalu dipakai semua halaman */
-function agregat(jual) {
+function agregat(jual, biaya) {
   var a = { hari: {}, minTahun: +W.hari().slice(0, 4) };
-  jual.forEach(function (j) {
-    if (!j.aktif) return;
-    var o = a.hari[j.tgl] || (a.hari[j.tgl] = { q: 0, t: 0, n: 0 }); o.q += j.qty; o.t += j.total; o.n++;
-    var y = +j.tgl.slice(0, 4); if (y < a.minTahun) a.minTahun = y;
-  });
+  var hari = function (tgl) { var y = +tgl.slice(0, 4); if (y < a.minTahun) a.minTahun = y; return a.hari[tgl] || (a.hari[tgl] = { q: 0, t: 0, n: 0, k: 0 }); };
+  jual.forEach(function (j) { if (!j.aktif) return; var o = hari(j.tgl); o.q += j.qty; o.t += j.total; o.n++; });
+  (biaya || []).forEach(function (b) { if (b.aktif) hari(b.tgl).k += b.nominal; });
   return a;
 }
-function jumlahHari(a, dari, n) { var s = { q: 0, t: 0, n: 0 }; for (var i = 0; i < n; i++) { var o = a.hari[W.tambah(dari, i)]; if (o) { s.q += o.q; s.t += o.t; s.n += o.n; } } return s; }
+/* q = porsi, t = penghasilan, k = pengeluaran, b = hasil bersih */
+function jumlahHari(a, dari, n) { var s = { q: 0, t: 0, n: 0, k: 0 }; for (var i = 0; i < n; i++) { var o = a.hari[W.tambah(dari, i)]; if (o) { s.q += o.q; s.t += o.t; s.n += o.n; s.k += o.k; } } s.b = s.t - s.k; return s; }
 /* Minggu = Senin–Minggu utuh. Minggu yang melewati dua bulan masuk ke bulan tempat hari Kamisnya,
    sehingga setiap penjualan dihitung tepat satu kali dan sama dengan kartu "Minggu Ini". */
 function rekapMinggu(a, bln) {

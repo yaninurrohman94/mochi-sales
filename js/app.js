@@ -1,5 +1,5 @@
 /* app.js — kerangka, navigasi, dialog, dan semua aksi tombol. */
-var NAV = [['ringkasan', 'layout-dashboard', 'Ringkasan', 'Ringkasan'], ['jual', 'shopping-cart', 'Penjualan Baru', 'Jual'], ['riwayat', 'history', 'Riwayat', 'Riwayat'], ['rekap', 'chart-column', 'Rekap', 'Rekap'], ['pengaturan', 'package', 'Pengaturan Produk', 'Produk']];
+var NAV = [['ringkasan', 'layout-dashboard', 'Ringkasan', 'Ringkasan'], ['jual', 'shopping-cart', 'Penjualan Baru', 'Jual'], ['keluar', 'receipt', 'Pengeluaran', 'Pengeluaran'], ['riwayat', 'history', 'Riwayat', 'Riwayat'], ['rekap', 'chart-column', 'Rekap', 'Rekap'], ['pengaturan', 'package', 'Pengaturan Produk', 'Produk']];
 var App = { kini: '', shell: false };
 
 function toast(pesan, jenis, tombol, fn) {
@@ -18,14 +18,14 @@ function konfirmasi(judul, teks, ya, fn) { dialog(kepalaDlg(judul) + '<p>' + tek
 function pasangShell() {
   $('#app').innerHTML = '<aside class="sisi"><a class="merek" href="#/ringkasan"><svg aria-hidden="true"><use href="#i-mochi"/></svg><span><b data-usaha></b><small>Kasir &amp; Rekap</small></span></a><nav aria-label="Navigasi utama">' + NAV.map(function (n) { return '<a href="#/' + n[0] + '" data-nav="' + n[0] + '">' + ik(n[1]) + n[2] + '</a>'; }).join('') + '</nav><button type="button" class="keluar" data-aksi="keluar">' + ik('log-out') + 'Keluar</button></aside>' +
     '<main id="isi" tabindex="-1"></main><aside class="panel" aria-label="Ringkasan cepat"><div class="kartu sapa"><svg aria-hidden="true"><use href="#i-mochi"/></svg><div><h2>Halo, Pemilik!</h2><p data-usaha></p></div></div><div class="kartu omzet" id="pnOmzet"></div><div class="kartu"><div class="kartu-h"><h2>Transaksi Terbaru</h2><a class="taut" href="#/riwayat">Lihat semua</a></div><div id="pnBaru"></div></div></aside>' +
-    '<nav class="bawah" aria-label="Navigasi bawah">' + [0, 2, 1, 3, 4].map(function (i) { var n = NAV[i]; return i === 1 ? '<a class="fab" href="#/jual" data-nav="jual" aria-label="Catat penjualan">' + ik('plus') + '</a>' : '<a href="#/' + n[0] + '" data-nav="' + n[0] + '">' + ik(n[1]) + '<span>' + n[3] + '</span></a>'; }).join('') + '</nav>';
+    '<nav class="bawah" aria-label="Navigasi bawah">' + [0, 3, 1, 4, 5].map(function (i) { var n = NAV[i]; return i === 1 ? '<a class="fab" href="#/jual" data-nav="jual" aria-label="Buat catatan">' + ik('plus') + '</a>' : '<a href="#/' + n[0] + '" data-nav="' + n[0] + '">' + ik(n[1]) + '<span>' + n[3] + '</span></a>'; }).join('') + '</nav>';
   App.shell = true; App.kini = '';
 }
 function segarkan() {
   if (!App.shell || !Data.siap) return;
   document.querySelectorAll('[data-usaha]').forEach(function (e) { e.textContent = Data.set.NAMA_USAHA; });
   var h = W.hari(), a = jumlahHari(Data.agg, h, 1), k = jumlahHari(Data.agg, W.tambah(h, -1), 1);
-  isi('pnOmzet', '<span class="lbl">Penjualan hari ini</span><strong class="besar">' + rp(a.t) + '</strong><div class="ket">' + ribu(a.q) + ' porsi terjual ' + banding(a.t, k.t, 'dari kemarin') + '</div>'); isi('pnBaru', daftarTerbaru());
+  isi('pnOmzet', '<span class="lbl">Penjualan hari ini</span><strong class="besar">' + rp(a.t) + '</strong><div class="ket">' + ribu(a.q) + ' porsi terjual ' + banding(a.t, k.t, 'dari kemarin') + '<div>Bersih ' + bersih(a.b) + '</div></div>'); isi('pnBaru', daftarTerbaru());
   if (Halaman[App.kini]) Halaman[App.kini].segar();
 }
 function buka() {
@@ -36,7 +36,7 @@ function buka() {
   tutupDialog(); App.kini = id; $('#isi').innerHTML = '<div class="hal-isi hal-' + id + '">' + Halaman[id].html() + '</div>'; tandaiNav(id); segarkan(); window.scrollTo(0, 0);
   document.title = Halaman[id].judul + ' — ' + Data.set.NAMA_USAHA;
 }
-function tandaiNav(id) { document.querySelectorAll('[data-nav]').forEach(function (a) { if (a.getAttribute('data-nav') === id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); }
+function tandaiNav(id) { document.querySelectorAll('[data-nav]').forEach(function (a) { if (a.getAttribute('data-nav') === id || (id === 'keluar' && a.className === 'fab')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); }
 function ke(id) { if (location.hash === '#/' + id) { App.kini = ''; buka(); } else location.hash = '#/' + id; }
 
 /* ---------- layar masuk */
@@ -47,7 +47,7 @@ function layarMasuk(pesan) {
   fetch(window.CONFIG.GAS_URL, { mode: 'no-cors' }).catch(function () { });             // bangunkan server selagi mengetik
 }
 function mulaiApp() { pasangShell(); buka(); statusKirim(); }
-function selesaiKeluar() { API.setToken(''); Data.kosongkan(true); HST.jual = null; layarMasuk(); }
+function selesaiKeluar() { API.setToken(''); Data.kosongkan(true); HST.jual = HST.keluar = null; layarMasuk(); }
 
 /* ---------- status pengiriman: hanya muncul bila perlu diketahui */
 var _ws;
@@ -62,6 +62,21 @@ Data.saatKeluar = function (m) { API.setToken(''); Data.kosongkan(false); layarM
 Data.saatDitolak = function (a) { dialog(kepalaDlg('Perubahan tidak tersimpan') + '<p>Server menolak ' + a.length + ' perubahan:</p><ul>' + a.map(function (x) { return '<li>' + esc(x.pesan) + '</li>'; }).join('') + '</ul><p>Silakan periksa dan catat ulang bila perlu.</p><div class="dlg-f"><button type="button" class="btn utama" data-aksi="tutup">Mengerti</button></div>'); };
 
 /* ---------- aksi */
+function kirimKeluar(lagi) {
+  var k = HST.keluar, w = W.kini(); if (!cekKeluar(k, function (n, m) { $('#k' + n).textContent = m; })) { var g = Array.prototype.filter.call(document.querySelectorAll('#fKeluar .galat'), function (x) { return x.textContent; })[0]; if (g) g.parentNode.scrollIntoView({ block: 'center' }); return; }
+  var n = +k.nominal.replace(/\D/g, ''); Data.tulis('biaya.simpan', { ref: uid(), tgl: k.tgl, waktu: w.slice(11, 16), kategori: k.kategori, ket: k.ket.trim(), nominal: n, dibuat: w });
+  toast('Pengeluaran ' + rp(n) + ' tersimpan', 'ok'); HST.keluar = keluarAwal(); if (lagi) { HST.keluar.tgl = k.tgl; App.kini = ''; buka(); } else ke('ringkasan');
+}
+function dlgKeluar(ref) {
+  var s = Data.biaya.filter(function (x) { return x.ref === ref; })[0]; if (!s) return;
+  dialog(kepalaDlg('Ubah Pengeluaran') + '<form id="fEditK" novalidate><fieldset class="medan"><legend>Kategori</legend>' + pilihKategori('ekat', s.kategori) + '<p class="galat" id="xKategori"></p></fieldset><div class="medan"><label for="ekN">Nominal</label><div class="rp"><span>Rp</span><input id="ekN" class="uang" inputmode="numeric" value="' + ribu(s.nominal) + '"></div><p class="galat" id="xNominal" role="alert"></p></div>' +
+    '<div class="medan"><label for="ekT">Tanggal</label><input type="date" id="ekT" value="' + s.tgl + '" max="' + W.hari() + '"><p class="galat" id="xTgl" role="alert"></p></div><div class="medan"><label for="ekK">Keterangan</label><textarea id="ekK" rows="2" maxlength="300">' + esc(s.ket) + '</textarea></div><div class="dlg-f"><button type="button" class="btn" data-aksi="tutup">Batal</button><button class="btn utama">Simpan Perubahan</button></div></form>', function () {
+    $('#fEditK').onsubmit = function (e) {
+      e.preventDefault(); var c = $('[name=ekat]:checked'), k = { kategori: c ? c.value : '', nominal: $('#ekN').value, tgl: $('#ekT').value, ket: $('#ekK').value.trim() }; if (!cekKeluar(k, function (n, m) { $('#x' + n).textContent = m; })) return;
+      tutupDialog(); Data.tulis('biaya.simpan', { ref: s.ref, tgl: k.tgl, waktu: s.waktu, kategori: k.kategori, ket: k.ket, nominal: +k.nominal.replace(/\D/g, ''), dibuat: s.dibuat }); toast('Perubahan tersimpan', 'ok');
+    };
+  });
+}
 function kirimJual(lagi) {
   var j = HST.jual, ok = cekJual(j, function (k, m) { $('#g' + k).textContent = m; }); if (!ok) { var g = Array.prototype.filter.call(document.querySelectorAll('#fJual .galat'), function (x) { return x.textContent; })[0]; if (g) g.parentNode.scrollIntoView({ block: 'center' }); return; }
   var p = Data.produkUntuk(j.pid), k = W.kini();
@@ -107,7 +122,9 @@ function dlgSandi() {
 var Aksi = {
   tutup: tutupDialog, grafik: function (v) { HST.grafik = v; segarkan(); },
   qty: function (v) { var q = Math.max(1, Math.min(100000, (parseInt(HST.jual.qty, 10) || 0) + +v)); HST.jual.qty = q; $('#jlQty').value = q; Halaman.jual.total(); },
-  simpanLagi: function () { kirimJual(true); },
+  simpanLagi: function () { kirimJual(true); }, simpanKeluarLagi: function () { kirimKeluar(true); }, catat: ke, jenis: function (v) { HST.jenis = v; HST.hal = 1; segarkan(); },
+  editKeluar: dlgKeluar, pulihKeluar: function (v) { Data.tulis('biaya.status', { ref: v, aktif: true }); toast('Pengeluaran dipulihkan', 'ok'); },
+  batalKeluar: function (v) { var s = Data.biaya.filter(function (x) { return x.ref === v; })[0]; if (s) konfirmasi('Batalkan pengeluaran?', '<b>' + esc(s.kategori) + '</b>, ' + rp(s.nominal) + '. Catatan ini tidak lagi mengurangi hasil bersih, tetapi tetap terlihat di riwayat.', 'Batalkan', function () { Data.tulis('biaya.status', { ref: v, aktif: false }); toast('Pengeluaran dibatalkan', '', 'Urungkan', function () { Aksi.pulihKeluar(v); }); }); },
   filter: function (v) { HST.filter = v; HST.hal = 1; if (v === 'tgl' && !HST.dari) { HST.dari = W.hari().slice(0, 8) + '01'; HST.sampai = W.hari(); $('#rwDari').value = HST.dari; $('#rwSampai').value = HST.sampai; } segarkan(); },
   hal: function (v) { HST.hal = +v; segarkan(); $('#rwIsi').scrollIntoView({ block: 'nearest' }); },
   editJual: dlgJual,
@@ -130,14 +147,17 @@ document.addEventListener('input', function (e) {
   switch (t.id) {
     case 'jlQty': HST.jual.qty = v.trim(); Halaman.jual.total(); break;
     case 'jlTgl': HST.jual.tgl = v; break; case 'jlCat': HST.jual.catatan = v; break;
+    case 'klNominal': HST.keluar.nominal = t.value; $('#kNominal').textContent = ''; break; case 'klTgl': HST.keluar.tgl = v; break; case 'klKet': HST.keluar.ket = v; break;
     case 'rwCari': HST.cari = v; HST.hal = 1; segarkan(); break; case 'pdCari': HST.pcari = v; segarkan(); break;
     case 'rwDari': HST.dari = v; HST.hal = 1; segarkan(); break; case 'rwSampai': HST.sampai = v; HST.hal = 1; segarkan(); break;
     case 'rkBulan': HST.bulan = v; segarkan(); break; case 'rkTahun': HST.tahun = v; segarkan(); break;
   }
+  if (t.name === 'kategori') { HST.keluar.kategori = v; $('#kKategori').textContent = ''; }
   if (t.name === 'varian') { HST.jual.pid = v; $('#gProduk').textContent = ''; Halaman.jual.total(); }
 });
 document.addEventListener('submit', function (e) {
   var f = e.target; if (f.id === 'fJual') { e.preventDefault(); kirimJual(false); }
+  if (f.id === 'fKeluar') { e.preventDefault(); kirimKeluar(false); }
   if (f.id === 'fUsaha') { e.preventDefault(); var n = $('#usNama').value.trim(); $('#gUsaha').textContent = n ? '' : 'Nama usaha wajib diisi.'; if (n) { Data.tulis('set.simpan', { NAMA_USAHA: n, TARGET_BULANAN: +$('#usTarget').value.replace(/\D/g, '') || 0 }); toast('Pengaturan tersimpan', 'ok'); } }
   if (f.id === 'fMasuk') {
     e.preventDefault(); var b = $('.utama', f), g = $('#gMasuk'); b.disabled = true; b.textContent = 'Memeriksa…'; g.textContent = '';
